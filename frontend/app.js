@@ -310,7 +310,7 @@ const App = {
       reply=this.AI_CONFIG.useRemote && this.AI_CONFIG.endpoint
         ? await this.aiRemote(q)
         : await this.aiLocal(q);
-    }catch(e){ reply='抱歉，我暂时无法回答（'+this.esc(e.message||'未知错误')+'）。'; }
+    }catch(e){ reply=this.isEn()?('Sorry, I cannot answer right now ('+this.esc(e.message||'unknown error')+').'):('抱歉，我暂时无法回答（'+this.esc(e.message||'未知错误')+'）。'); }
     this.$('ai-typing').classList.add('hidden');
     const d=this.aiAddMsg('ai','');
     this.aiType(d.querySelector('.ai-bubble'),reply.text,()=>{ if(reply.action) reply.action(); });
@@ -318,7 +318,7 @@ const App = {
   },
   /* 预留：真实大模型调用（OpenAI 兼容格式） */
   async aiRemote(q){
-    const sys='你是广州大学学业管理系统的智能助手，基于系统数据回答师生问题。回答简洁、友好、用中文。';
+    const sys=this.isEn()?'You are the assistant of the Academic Management System. Answer teachers and students concisely and friendly based on system data, in English.':'你是广州大学学业管理系统的智能助手，基于系统数据回答师生问题。回答简洁、友好、用中文。';
     const r=await fetch(this.AI_CONFIG.endpoint,{
       method:'POST',
       headers:{'Content-Type':'application/json','Authorization':'Bearer '+this.AI_CONFIG.apiKey},
@@ -326,48 +326,61 @@ const App = {
     });
     if(!r.ok) throw new Error('HTTP '+r.status);
     const j=await r.json();
-    return {text:(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'（模型未返回内容）'};
+    return {text:(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||(this.isEn()?'(Model returned no content)':'（模型未返回内容）')};
   },
-  /* 本地智能引擎：基于系统真实数据解析意图 */
+  isEn(){ return !!(window.I18n && I18n.lang==='en'); },
+  majorEn(m){ const map={'计算机科学与技术':'Computer Science','软件工程':'Software Engineering','物联网工程':'IoT Engineering','电子信息工程':'Electronic Information Engineering','通信工程':'Communication Engineering','自动化':'Automation','人工智能':'Artificial Intelligence','数据科学与大数据技术':'Data Science & Big Data','网络工程':'Network Engineering','信息安全':'Information Security'}; return this.isEn()?(map[m]||m):m; },
+  majorFromQuery(s){ const list=[['computer science','计算机科学与技术'],['software engineering','软件工程'],['internet of things','物联网工程'],['iot','物联网工程'],['electronic','电子信息工程'],['communication','通信工程'],['automation','自动化'],['artificial intelligence','人工智能'],['data science','数据科学与大数据技术'],['network','网络工程'],['information security','信息安全']]; const hit=list.find(x=>s.includes(x[0])); return hit?hit[1]:''; },
+  /* 本地智能引擎：基于系统真实数据解析意图（支持中英文关键词） */
   async aiLocal(q){
     const s=q.toLowerCase();
+    const E=this.isEn();
     /* 1. 学情报告 */
-    if(/学情|分析|报告|概况|怎么样/.test(s)&&!/多少|是谁|名单|查询/.test(s)) return this.aiReport();
+    if(/学情|分析|报告|概况|怎么样|report|analysis|overview|performance/.test(s)&&!/多少|是谁|名单|查询|how many|list/.test(s)) return this.aiReport();
     /* 2. 自然语言查询 → 联动筛选 */
     const link=await this.aiParseQuery(q);
     if(link) return link;
     /* 3. 数据查询（需拉数据） */
-    if(/不及格|挂科/.test(s)) return await this.aiFailCount(q);
+    if(/不及格|挂科|fail/.test(s)) return await this.aiFailCount(q);
     /* 排名优先于单人生绩点查询，避免"绩点排名"被误判为查某人绩点 */
-    if(/排名|第一|最高|前三/.test(s)&&/绩点|成绩/.test(s)) return await this.aiRanking();
+    if(/排名|第一|最高|前三|rank|top|best/.test(s)&&/绩点|成绩|gpa|grade|score/.test(s)) return await this.aiRanking();
     if(/绩点|gpa/.test(s)) return await this.aiGpaQuery(q);
-    if(/平均分|平均成绩/.test(s)) return await this.aiAvgQuery(q);
-    if(/男女|性别|比例/.test(s)) return await this.aiGender();
-    if(/教师|老师/.test(s)&&(/多少|几个|名单|有哪些/.test(s))) return await this.aiTeacherList();
-    if(/课程/.test(s)&&(/多少|几门|名单|有哪些/.test(s))) return await this.aiCourseList();
-    if(/班级/.test(s)&&(/多少|几个|名单|有哪些/.test(s))) return await this.aiClassList();
-    if(/人数|多少学生|多少个/.test(s)&&/课程|老师|教师|班级/.test(s)) return await this.aiCounts();
-    if(/选课|退课/.test(s)) return {text:'选课相关操作可以到「教务管理 → 选课管理」完成。我可以帮你直接跳转并筛选，试试说：<b>“查询学号 xxx 的选课”</b>。',action:null};
-    if(/通知|公告/.test(s)) return {text:'系统通知公告在「信息中心 → 通知公告」，你可以让我“打开通知公告”直接跳转。',action:()=>this.go('notice')};
-    if(/你好|hi|hello|你是谁/.test(s)) return {text:'你好！我是基于<b>校本数据</b>的 AMS 智能助手 ✦。我能查成绩、算绩点、统计人数、分析学情，还能用一句话帮你筛选办事。随便问我吧！'};
-    return {text:'我理解你想了解「'+this.esc(q)+'」。目前我擅长：①查学生成绩/绩点 ②统计人数与不及格 ③学情报告 ④一句话筛选办事。换个说法试试？'};
+    if(/平均分|平均成绩|average|avg/.test(s)) return await this.aiAvgQuery(q);
+    if(/男女|性别|比例|gender|male|female|ratio/.test(s)) return await this.aiGender();
+    if(/教师|老师|teacher|faculty/.test(s)&&(/多少|几个|名单|有哪些|how many|list|which/.test(s))) return await this.aiTeacherList();
+    if(/课程|course/.test(s)&&(/多少|几门|名单|有哪些|how many|list|which/.test(s))) return await this.aiCourseList();
+    if(/班级|class/.test(s)&&(/多少|几个|名单|有哪些|how many|list|which/.test(s))) return await this.aiClassList();
+    if(/人数|多少学生|多少个|how many|total/.test(s)&&/课程|老师|教师|班级|student|course|teacher/.test(s)) return await this.aiCounts();
+    if(/选课|退课|enroll|drop/.test(s)) return {
+      text:E?'Enrollment is managed under <b>Academic → Enrollments</b>. Try asking: <b>"list enrollments for 20261001"</b>.'
+             :'选课相关操作可以到「教务管理 → 选课管理」完成。我可以帮你直接跳转并筛选，试试说：<b>“查询学号 xxx 的选课”</b>。',action:null};
+    if(/通知|公告|notice|announcement/.test(s)) return {
+      text:E?'Notices are under <b>Information → Notices</b>. You can say "open notices" to jump there.'
+             :'系统通知公告在「信息中心 → 通知公告」，你可以让我“打开通知公告”直接跳转。',action:()=>this.go('notice')};
+    if(/你好|hi|hello|你是谁|who are you/.test(s)) return {
+      text:E?'Hi! I am the AMS Assistant powered by <b>school data</b> ✦. I can look up grades, calculate GPA, count people, analyze performance, and filter records in one sentence.'
+             :'你好！我是基于<b>校本数据</b>的 AMS 智能助手 ✦。我能查成绩、算绩点、统计人数、分析学情，还能用一句话帮你筛选办事。随便问我吧！'};
+    return {text:E?'I heard you ask about "<b>'+this.esc(q)+'</b>". I am good at: ① grades / GPA lookup ② counts & failed exams ③ performance reports ④ one-sentence filtering.'
+                   :'我理解你想了解「'+this.esc(q)+'」。目前我擅长：①查学生成绩/绩点 ②统计人数与不及格 ③学情报告 ④一句话筛选办事。换个说法试试？'};
   },
   /* 解析自然语言查询 → 跳转并筛选 */
   async aiParseQuery(q){
     const s=q.toLowerCase();
+    const E=this.isEn();
     const majors=['计算机科学与技术','软件工程','物联网工程','电子信息工程','通信工程','自动化','人工智能','数据科学与大数据技术','网络工程','信息安全'];
-    const major=majors.find(m=>s.includes(m.toLowerCase()));
-    if(/查询|查一下|筛选|找|列出|显示/.test(s)&&/学生|同学/.test(s)){
-      /* 中文筛选走前端全量数据，绕开后端中文 URL 解码问题 */
+    const major=majors.find(m=>s.includes(m.toLowerCase()))||this.majorFromQuery(s);
+    if(/查询|查一下|筛选|找|列出|显示|list|show|find|filter/.test(s)&&/学生|同学|student/.test(s)){
       return this.aiStudentList(major);
     }
-    if(/打开|进入|去/.test(s)&&/统计/.test(s)) return {text:'正在打开统计报表…',action:()=>this.go('stats')};
+    if(/打开|进入|去|open|go to|go/.test(s)&&/统计|analytics|stats/.test(s)) return {text:E?'Opening analytics…':'正在打开统计报表…',action:()=>this.go('stats')};
     /* 学生列表查询（前端全量过滤，避免后端中文筛选问题） */
-    if(/打开|进入|去/.test(s)&&/通知|公告/.test(s)) return {text:'正在打开通知公告…',action:()=>this.go('notice')};
-    if(/打开|进入|去/.test(s)&&/(课程|成绩|考勤|作业|审批)/.test(s)){
+    if(/打开|进入|去|open|go to|go/.test(s)&&/通知|公告|notice|announcement/.test(s)) return {text:E?'Opening notices…':'正在打开通知公告…',action:()=>this.go('notice')};
+    if(/打开|进入|去|open|go to|go/.test(s)&&/(课程|成绩|考勤|作业|审批|course|grade|attendance|assignment|approv)/.test(s)){
       const map={'课程':'course','成绩':'grade','考勤':'attendance','作业':'assignment','审批':'application'};
-      const k=Object.keys(map).find(x=>s.includes(x));
-      if(k) return {text:'正在打开'+k+'管理…',action:()=>this.go(map[k])};
+      const emap={'course':'课程','grade':'成绩','attendance':'考勤','assignment':'作业','approval':'审批','approv':'审批'};
+      let k=Object.keys(map).find(x=>s.includes(x));
+      if(!k){ const ek=Object.keys(emap).find(x=>s.includes(x)); if(ek) k=emap[ek]; }
+      if(k) return {text:E?('Opening '+k+' management…'):('正在打开'+k+'管理…'),action:()=>this.go(map[k])};
     }
     return null;
   },
@@ -375,10 +388,17 @@ const App = {
   async aiStudentList(major){
     const r=await this.api('/api/student?page=1&page_size=500')||{};
     const rows=(r.rows||[]).filter(st=>!major||st.major===major);
-    if(!rows.length) return {text:'没有找到'+(major?'<b>'+major+'</b>专业':'')+'的学生。'};
+    const E=this.isEn();
+    if(!rows.length){
+      if(E) return {text:'No students found'+(major?' in <b>'+this.majorEn(major)+'</b>':'')+'.'};
+      return {text:'没有找到'+(major?'<b>'+major+'</b>专业':'')+'的学生。'};
+    }
     const list=rows.slice(0,8);
-    const table='<table class="ai-table"><tr><th>学号</th><th>姓名</th><th>班级</th><th>专业</th></tr>'+
-      list.map(st=>'<tr><td>'+this.esc(st.sno)+'</td><td>'+this.esc(st.name)+'</td><td>'+this.esc(st.class_id)+'</td><td>'+this.esc(st.major)+'</td></tr>').join('')+'</table>';
+    const head=E?'<tr><th>Student ID</th><th>Name</th><th>Class</th><th>Major</th></tr>'
+                :'<tr><th>学号</th><th>姓名</th><th>班级</th><th>专业</th></tr>';
+    const table='<table class="ai-table">'+head+
+      list.map(st=>'<tr><td>'+this.esc(st.sno)+'</td><td>'+this.esc(st.name)+'</td><td>'+this.esc(st.class_id)+'</td><td>'+this.esc(E?this.majorEn(st.major):st.major)+'</td></tr>').join('')+'</table>';
+    if(E) return {text:'Found <b>'+rows.length+'</b> student'+(rows.length>1?'s':'')+(major?' in <b>'+this.majorEn(major)+'</b>':'')+' (showing first '+list.length+'):'+table};
     return {text:'找到 <b>'+rows.length+'</b> 名'+(major?'<b>'+major+'</b>专业':'')+'学生（显示前 '+list.length+' 名）：'+table};
   },
   async aiFailCount(q){
@@ -386,7 +406,10 @@ const App = {
     const fail=grades.filter(g=>(Number(g.total)||0)<60);
     const cno=(q.match(/[Cc]\d{3,4}/)||[])[0];
     const list=fail.filter(g=>!cno||g.cno===cno);
-    return {text:'根据系统数据，不及格（总评<60）共 <b>'+fail.length+'</b> 条记录。'+(cno?('其中 '+cno+' 有 <b>'+list.length+'</b> 条：'):'示例：<br>')+list.slice(0,5).map(g=>g.sno+' '+g.cno+'（'+g.total+'分）').join('<br>')};
+    const E=this.isEn();
+    const examples=list.slice(0,5).map(g=>g.sno+' '+g.cno+(E?' ('+g.total+' pts)':'（'+g.total+'分）')).join('<br>');
+    if(E) return {text:'According to system data, there are <b>'+fail.length+'</b> failing records (total &lt; 60).'+(cno?(' For '+cno+' there are <b>'+list.length+'</b>:'):' Examples:<br>')+examples};
+    return {text:'根据系统数据，不及格（总评<60）共 <b>'+fail.length+'</b> 条记录。'+(cno?('其中 '+cno+' 有 <b>'+list.length+'</b> 条：'):'示例：<br>')+examples};
   },
   async aiGpaQuery(q){
     let sno=(q.match(/\d{8}/)||[])[0]||'';
@@ -400,19 +423,25 @@ const App = {
     }
     const grades=await this.api('/api/grade')||[];
     const mine=sno?grades.filter(g=>g.sno===sno):[];
-    if(!sno) return {text:'请告诉我学号或姓名，例如“<b>20261001 的绩点是多少</b>”或“<b>陈雨桐的绩点是多少</b>”。'};
-    if(!mine.length) return {text:'没有找到 <b>'+sno+'</b> 的成绩记录。'};
+    const E=this.isEn();
+    if(!sno) return {text:E?'Please tell me a student ID or name, e.g. "<b>What is the GPA of 20261001?</b>".'
+                           :'请告诉我学号或姓名，例如“<b>20261001 的绩点是多少</b>”或“<b>陈雨桐的绩点是多少</b>”。'};
+    if(!mine.length) return {text:E?'No grade records found for <b>'+sno+'</b>.':'没有找到 <b>'+sno+'</b> 的成绩记录。'};
     const pts=mine.map(g=>Number(g.point)||0);
     const avg=pts.reduce((a,b)=>a+b,0)/pts.length;
+    if(E) return {text:'<b>'+sno+'</b> has '+mine.length+' course'+(mine.length>1?'s':'')+', average GPA <b>'+avg.toFixed(2)+'</b>, highest '+Math.max.apply(null,pts).toFixed(1)+', lowest '+Math.min.apply(null,pts).toFixed(1)+'.'};
     return {text:'<b>'+sno+'</b> 共 '+mine.length+' 门课，平均绩点 <b>'+avg.toFixed(2)+'</b>，最高 '+Math.max.apply(null,pts).toFixed(1)+'，最低 '+Math.min.apply(null,pts).toFixed(1)+'。'};
   },
   async aiAvgQuery(q){
     const a=await this.api('/api/action/analytics');
-    return {text:'系统平均成绩为 <b>'+Number(a.grade_avg).toFixed(1)+'</b> 分，共 '+a.grade_bands.reduce((s,x)=>s+x.count,0)+' 条成绩记录。成绩主要集中在 70-89 分区间。'};
+    const total=a.grade_bands.reduce((s,x)=>s+x.count,0);
+    if(this.isEn()) return {text:'The system-wide average score is <b>'+Number(a.grade_avg).toFixed(1)+'</b> across '+total+' grade records. Most scores fall in the 70-89 range.'};
+    return {text:'系统平均成绩为 <b>'+Number(a.grade_avg).toFixed(1)+'</b> 分，共 '+total+' 条成绩记录。成绩主要集中在 70-89 分区间。'};
   },
   async aiGender(){
     const a=await this.api('/api/action/analytics');
     const t=(a.male||0)+(a.female||0)||1;
+    if(this.isEn()) return {text:'Gender ratio: male <b>'+a.male+'</b> ('+(a.male/t*100).toFixed(1)+'%), female <b>'+a.female+'</b> ('+(a.female/t*100).toFixed(1)+'%), about '+((a.male/a.female)||1).toFixed(2)+':1.'};
     return {text:'学生性别比例：男 <b>'+a.male+'</b> 人（'+(a.male/t*100).toFixed(1)+'%），女 <b>'+a.female+'</b> 人（'+(a.female/t*100).toFixed(1)+'%），男女比例接近 '+((a.male/a.female)||1).toFixed(2)+':1。'};
   },
   async aiRanking(){
@@ -420,26 +449,38 @@ const App = {
     const bySno={};
     grades.forEach(g=>{ (bySno[g.sno]=bySno[g.sno]||[]).push(Number(g.point)||0); });
     const rank=Object.keys(bySno).map(sno=>({sno,avg:bySno[sno].reduce((a,b)=>a+b,0)/bySno[sno].length})).sort((a,b)=>b.avg-a.avg).slice(0,3);
-    return {text:'按平均绩点排名，前三名：<br>'+rank.map((r,i)=>(i+1)+'. <b>'+r.sno+'</b> — '+r.avg.toFixed(2)).join('<br>')+'。<br>（基于 '+grades.length+' 条成绩记录）'};
+    const body=rank.map((r,i)=>(i+1)+'. <b>'+r.sno+'</b> — '+r.avg.toFixed(2)).join('<br>');
+    if(this.isEn()) return {text:'Top 3 by average GPA:<br>'+body+'.<br>(based on '+grades.length+' grade records)'};
+    return {text:'按平均绩点排名，前三名：<br>'+body+'。<br>（基于 '+grades.length+' 条成绩记录）'};
   },
   async aiTeacherList(){
     const r=await this.api('/api/teacher?page=1&page_size=500')||{};
     const rows=r.rows||[];
-    return {text:'系统共有 <b>'+rows.length+'</b> 名教师。示例：<br>'+rows.slice(0,5).map(t=>t.tno+' '+t.name+'（'+(t.title||'教师')+'）').join('<br>')};
+    const E=this.isEn();
+    const list=rows.slice(0,5).map(t=>t.tno+' '+t.name+' ('+(t.title||(E?'Teacher':'教师'))+')').join('<br>');
+    if(E) return {text:'There are <b>'+rows.length+'</b> teachers. Examples:<br>'+list};
+    return {text:'系统共有 <b>'+rows.length+'</b> 名教师。示例：<br>'+list};
   },
   async aiCourseList(){
     const r=await this.api('/api/course?page=1&page_size=500')||{};
     const rows=r.rows||[];
-    return {text:'系统共开设 <b>'+rows.length+'</b> 门课程。示例：<br>'+rows.slice(0,6).map(c=>c.cno+' '+c.name+'（'+c.credit+'学分）').join('<br>')};
+    const E=this.isEn();
+    const list=rows.slice(0,6).map(c=>c.cno+' '+c.name+' ('+c.credit+(E?' credits)':'学分）')).join('<br>');
+    if(E) return {text:'There are <b>'+rows.length+'</b> courses. Examples:<br>'+list};
+    return {text:'系统共开设 <b>'+rows.length+'</b> 门课程。示例：<br>'+list};
   },
   async aiClassList(){
     const r=await this.api('/api/class?page=1&page_size=500')||{};
     const rows=r.rows||[];
-    return {text:'系统共有 <b>'+rows.length+'</b> 个班级。示例：<br>'+rows.slice(0,6).map(c=>c.class_id+' '+c.name).join('<br>')};
+    const E=this.isEn();
+    const list=rows.slice(0,6).map(c=>c.class_id+' '+c.name).join('<br>');
+    if(E) return {text:'There are <b>'+rows.length+'</b> classes. Examples:<br>'+list};
+    return {text:'系统共有 <b>'+rows.length+'</b> 个班级。示例：<br>'+list};
   },
   async aiCounts(){
     const s=await this.api('/api/action/stats');
-    if(!s||s.msg) return {text:'暂时无法获取统计数据。'};
+    if(!s||s.msg) return {text:this.isEn()?'Unable to fetch system statistics right now.':'暂时无法获取统计数据。'};
+    if(this.isEn()) return {text:'System overview: <b>'+s.students+'</b> students, <b>'+s.teachers+'</b> teachers, <b>'+s.courses+'</b> courses, <b>'+s.classes+'</b> classes, '+s.enrollments+' enrollments, '+s.grades+' grade records.'};
     return {text:'系统概况：学生 <b>'+s.students+'</b> 人，教师 <b>'+s.teachers+'</b> 人，课程 <b>'+s.courses+'</b> 门，班级 <b>'+s.classes+'</b> 个，选课记录 '+s.enrollments+' 条，成绩记录 '+s.grades+' 条。'};
   },
   aiReport(){
@@ -447,6 +488,11 @@ const App = {
       const avg=Number(a.grade_avg).toFixed(1), rate=Number(a.attendance_rate).toFixed(1);
       const total=a.grade_bands.reduce((s,x)=>s+x.count,0);
       const good=a.grade_bands.filter(x=>/80|90/.test(x.label)).reduce((s,x)=>s+x.count,0);
+      const E=this.isEn();
+      if(E){
+        const en='[Academic Performance Report · Live System Data]\n\n1. Score overview\n'+total+' grade records, average score '+avg+'. '+good+' records are 80 or above ('+(good/total*100).toFixed(1)+'%), showing a middle-heavy distribution.\n\n2. GPA distribution\nMost students are above a 3.0 GPA; a small group below 2.0 needs attention.\n\n3. Attendance\nSystem-wide attendance rate is '+rate+'%. Consider early warnings for frequent absences.\n\n4. Suggestions\n1) Provide academic support for low-GPA students; 2) Improve attendance management toward 85%+; 3) Share top study notes to raise the average score.';
+        return {text:en.replace(/\n/g,'<br>')};
+      }
       const txt='【学情分析报告 · 基于系统实时数据】\n\n一、成绩概况\n系统共 '+total+' 条成绩记录，平均分 '+avg+' 分。80 分以上 '+good+' 人，占比 '+(good/total*100).toFixed(1)+'%，整体呈中间大、两头小的分布。\n\n二、绩点分布\n绩点 3.0 以上学生较多，学业表现总体良好，仍有少量学生绩点低于 2.0 需重点关注。\n\n三、考勤情况\n全校平均考勤率 '+rate+'%，建议对缺勤较多学生进行预警提醒。\n\n四、建议\n1. 对低绩点学生开展学业帮扶；2. 加强考勤管理，提升至 85% 以上；3. 推广优秀学习笔记，提升整体平均分。';
       return {text:txt.replace(/\n/g,'<br>')};
     });
@@ -454,7 +500,7 @@ const App = {
   aiVoice(){
     const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!SR){ this.toast('当前浏览器不支持语音输入','err'); return; }
-    const rec=new SR(); rec.lang='zh-CN'; rec.interimResults=false;
+    const rec=new SR(); rec.lang=this.isEn()?'en-US':'zh-CN'; rec.interimResults=false;
     const btn=this.$('ai-voice'); btn.classList.add('recording'); btn.textContent='●';
     rec.onresult=e=>{ this.$('ai-input').value=e.results[0][0].transcript; this.aiSend(); };
     rec.onend=()=>{ btn.classList.remove('recording'); btn.textContent='🎤'; };
@@ -528,8 +574,13 @@ const App = {
   },
 
   async init(){
-    const d=new Date();
-    this.$('topbar-date').textContent=d.toLocaleDateString('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',weekday:'long'});
+    const renderDate=()=>{
+      const d=new Date();
+      const en=!!(window.I18n && I18n.lang==='en');
+      this.$('topbar-date').textContent=d.toLocaleDateString(en?'en-US':'zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',weekday:'long'});
+    };
+    renderDate();
+    window.addEventListener('ams:langchange',renderDate);
     this.$('login-btn').addEventListener('click',()=>this.login());
     this.$('login-pass').addEventListener('keydown',e=>{ if(e.key==='Enter') this.login(); });
     document.querySelectorAll('.account-chip').forEach(b=>b.addEventListener('click',()=>{
@@ -700,7 +751,7 @@ const App = {
       home:()=>this.renderHome(),
       student:()=>this.renderCRUD('student','学生管理','学生',[]),
       teacher:()=>this.renderCRUD('teacher','教师管理','教师',[]),
-      class:()=>this.renderCRUD('class','班级管理1','班级',[]),
+      class:()=>this.renderCRUD('class','班级管理','班级',[]),
       course:()=>this.renderCRUD('course','课程管理','课程',[]),
       enrollment:()=>this.renderEnrollment(),
       grade:()=>this.renderGrade(),

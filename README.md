@@ -12,6 +12,7 @@
 
   <h3>用 C 语言从零构建的完整大学教务平台</h3>
   <p><b>内嵌 HTTP 服务 · 原生单页应用 · 二进制文件持久化 · 零框架依赖 · 开箱即用</b></p>
+  <p><a href="README.md"><b>简体中文</b></a> · <a href="README.en.md">English</a></p>
 </div>
 
 ---
@@ -26,6 +27,7 @@
 | 📊 | **纯手写 SVG 可视化** | 环形图（成绩/绩点/性别分布）、学期趋势折线、考勤热力图、指标卡迷你趋势线，零图表库 |
 | 🤖 | **AI 智能助手** | 基于系统真实数据的自然语言问答、一句话办事、学情分析报告、Web Speech 语音输入，预留 OpenAI 兼容接口 |
 | ⚙️ | **工程化交付** | GitHub Actions 自动构建 + 19 项 API 回归测试 + 标签自动发版，Release 附带可直接运行的便携包 |
+| 🌐 | **中英双语（i18n）+ 多语言文档** | 登录页与顶栏一键切换 简体中文 / English，界面文案实时重译（词典 + 模式匹配 + DOM 观察器）；提供 `README.en.md` 与 `docs/en/` 英文文档，含 i18n 单元测试 |
 
 > **Aurum** 取拉丁语「金」之意 —— 呼应系统沉稳藏青与香槟金的商务视觉，也寓意把繁杂教务打磨成一套精致、可靠的产品。
 
@@ -131,13 +133,16 @@ gcc -std=c11 -Wall -O2 -o ams.exe \
 
 ```
 .
-├── README.md                  # 项目说明（本文件）
+├── README.md                  # 项目说明（简体中文）
+├── README.en.md               # Project overview (English)
 ├── 系统大纲.md                # 系统设计、开发全过程与迭代记录
-├── .github/workflows/build.yml # CI：构建 + 回归 + 标签自动发版
+├── .github/workflows/build.yml # CI：构建 + 回归 + i18n 单测 + 标签自动发版
 ├── frontend/                  # 前端（原生 HTML/CSS/JS 单页应用）
 │   ├── index.html             # 页面骨架（登录页 / 应用外壳 / 模态 / AI 面板）
-│   ├── style.css              # 设计体系（配色 / 组件 / 动效 / 响应式 / 打印）
-│   └── app.js                 # 路由、状态、API 封装、功能页渲染、AI 引擎
+│   ├── style.css              # 设计体系（配色 / 组件 / 动效 / 响应式 / 打印 / 语言切换）
+│   ├── app.js                 # 路由、状态、API 封装、功能页渲染、AI 引擎（中英文意图）
+│   ├── i18n.js                # 轻量国际化：中英词典 + 动态模式 + DOM 自动重译
+│   └── tests/i18n.test.js     # i18n 纯函数单元测试（Node）
 ├── backend/                   # C11 后端
 │   ├── *.c / *.h              # common/cjson/storage/entities/db/account/business/http_server/main
 │   ├── Makefile / build.bat / run.bat
@@ -149,7 +154,8 @@ gcc -std=c11 -Wall -O2 -o ams.exe \
     ├── 设计说明.md
     ├── 用户手册.md
     ├── 实验报告.md
-    └── 分工说明.md
+    ├── 分工说明.md
+    └── en/                    # English docs: Design / UserManual / ExperimentReport / TeamDivision
 ```
 
 ## 🧪 测试
@@ -169,6 +175,14 @@ bash tests/smoke_test.sh 8080
 | 业务校验 | 4 | 重复选课、课程不存在、缺参数、GPA 计算 |
 | CRUD 边界 | 6 | 新增 / 按 ID 查询 / 更新 / 不存在 ID / 删除 / 删除后查询 |
 | 持久化 | 1 | 14 个数据文件落盘 |
+
+前端国际化单元测试（Node）：
+
+```bash
+node frontend/tests/i18n.test.js
+```
+
+预期结果：**PASS=25 FAIL=0**。
 
 ## ⚙️ 自动构建与发布
 

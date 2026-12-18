@@ -554,6 +554,7 @@ static void handle_client(SOCKET c) {
     /* 静态资源（前端位于项目根 frontend/，见 FRONTEND_DIRS） */
     if (strcmp(path, "/") == 0 || strncmp(path, "/index.html", 11) == 0) send_file(c, "index.html");
     else if (strncmp(path, "/app.js", 7) == 0) send_file(c, "app.js");
+    else if (strncmp(path, "/i18n.js", 8) == 0) send_file(c, "i18n.js");
     else if (strncmp(path, "/style.css", 10) == 0) send_file(c, "style.css");
     else send_response(c, 404, "Not Found", "text/plain; charset=utf-8", "Not Found", 9);
     free(req); closesocket(c);

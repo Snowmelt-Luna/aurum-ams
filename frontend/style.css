@@ -602,3 +602,12 @@ button.mc-cell:hover{background:var(--gold-soft);color:#8a6a2f;transform:scale(1
 .quick .q-ico .ic{width:30px;height:30px;stroke-width:1.5}
 .quick:hover .q-ico{color:var(--gold);transform:scale(1.15) rotate(-6deg)}
 .quick .q-name{margin-top:10px;font-size:13px;font-weight:600;color:var(--text)}
+
+/* ---------- 语言切换（i18n） ---------- */
+.lang-btn{border:1px solid var(--line);background:#fff;color:var(--navy-2);height:28px;padding:0 11px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.4px;cursor:pointer;transition:all .22s var(--ease);display:inline-flex;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(14,30,54,.04)}
+.lang-btn:hover{border-color:var(--gold);color:#8a6a2f;background:var(--gold-soft);transform:translateY(-1px)}
+.lang-btn:active{transform:translateY(0)}
+.login-lang{position:absolute;top:14px;right:14px;z-index:3;background:rgba(255,255,255,.12);color:#f3e6c8;border-color:rgba(198,161,91,.45);backdrop-filter:blur(4px)}
+.login-lang:hover{background:rgba(198,161,91,.22);color:#fff;border-color:var(--gold-2)}
+@media(max-width:520px){.login-lang{top:10px;right:10px;height:26px;padding:0 9px;font-size:11px}}
+@media(max-width:768px){.topbar-right{gap:10px}.topbar-right .lang-btn{height:26px;padding:0 9px;font-size:11px}}

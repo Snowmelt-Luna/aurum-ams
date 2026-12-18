@@ -23,6 +23,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Setup Node.js (i18n unit tests)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run i18n unit tests
+        shell: bash
+        run: node frontend/tests/i18n.test.js
+
       - name: Setup MSYS2 (UCRT64 toolchain)
         uses: msys2/setup-msys2@v2
         with:
