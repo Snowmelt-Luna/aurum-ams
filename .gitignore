@@ -1,0 +1,11 @@
+# 工作区 / Agent 本地数据（不入库）
+.workbuddy/
+
+# 编译中间产物
+*.o
+backend/data/*.tmp
+dist/
+
+# 系统与编辑器文件
+.DS_Store
+Thumbs.db

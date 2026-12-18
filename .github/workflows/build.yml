@@ -1,0 +1,92 @@
+name: Build, Test & Release
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows-build:
+    name: Windows (MinGW-w64) 构建、回归与发布
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup MSYS2 (UCRT64 toolchain)
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: false
+          install: >-
+            make
+            zip
+            curl
+            mingw-w64-ucrt-x86_64-gcc
+
+      - name: Build backend
+        run: |
+          cd backend
+          make clean
+          make
+          ls -la ams.exe
+
+      - name: Run API smoke tests
+        run: |
+          cd backend
+          ./ams.exe 8080 &
+          SERVER_PID=$!
+          READY=0
+          for i in $(seq 1 20); do
+            if curl -s -o /dev/null http://127.0.0.1:8080/; then READY=1; break; fi
+            sleep 0.5
+          done
+          if [ "$READY" != "1" ]; then
+            echo "Server failed to start on port 8080"
+            kill "$SERVER_PID" 2>/dev/null || true
+            exit 1
+          fi
+          set +e
+          bash tests/smoke_test.sh 8080
+          RC=$?
+          kill "$SERVER_PID" 2>/dev/null || true
+          exit $RC
+
+      - name: Upload ams.exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ams-windows-x64
+          path: backend/ams.exe
+          if-no-files-found: error
+
+      - name: Package portable bundle (tag only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          mkdir -p dist/ams-windows-x64/backend dist/ams-windows-x64/frontend
+          cp backend/ams.exe dist/ams-windows-x64/backend/
+          cp backend/run.bat dist/ams-windows-x64/backend/
+          cp -r backend/data dist/ams-windows-x64/backend/data
+          cp -r frontend/. dist/ams-windows-x64/frontend/
+          cp README.md dist/ams-windows-x64/
+          cd dist
+          zip -r ../ams-windows-x64.zip ams-windows-x64
+          ls -la ../ams-windows-x64.zip
+
+      - name: Create GitHub Release (tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            ams-windows-x64.zip
+            backend/ams.exe

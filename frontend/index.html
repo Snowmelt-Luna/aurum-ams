@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>学业管理系统 · Academic Management System</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<!-- ============ 登录页 ============ -->
+<div id="login-page" class="login-page">
+  <div class="login-bg"></div>
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="brand-mark">AMS</div>
+      <div>
+        <h1>学业管理系统</h1>
+        <p>Academic Management System</p>
+      </div>
+    </div>
+    <div class="login-form">
+      <label>账号</label>
+      <input id="login-user" type="text" placeholder="请输入账号" value="admin" aria-label="账号">
+      <label>密码</label>
+      <input id="login-pass" type="password" placeholder="请输入密码" value="admin123" aria-label="密码">
+      <button id="login-btn" class="btn btn-primary btn-block">登 录</button>
+      <div id="login-msg" class="login-msg"></div>
+      <div class="login-hint">
+        <span>演示账号：</span>
+        <button class="account-chip" data-u="admin" data-p="admin123">管理员</button>
+        <button class="account-chip" data-u="t101" data-p="tea123456">教师</button>
+        <button class="account-chip" data-u="20261001" data-p="stu123456">学生</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 应用外壳 ============ -->
+<div id="app" class="app hidden">
+  <div id="sidebar-mask" class="sidebar-mask"></div>
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-mark">AMS</div>
+      <div><strong>学业管理系统</strong><small>Academic Management</small></div>
+    </div>
+    <nav id="sidebar-nav" class="sidebar-nav"></nav>
+    <div class="sidebar-footer">
+      <div class="user-mini">
+        <div id="user-avatar" class="avatar">管</div>
+        <div><strong id="user-name">管理员</strong><small id="user-role">管理员</small></div>
+      </div>
+      <button id="pwd-btn" class="btn-logout"></button>
+      <button id="logout-btn" class="btn-logout"></button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button id="menu-toggle" class="menu-toggle" aria-label="切换导航" title="切换导航">☰</button>
+      <div class="breadcrumb"><span id="crumb-module">工作台</span> / <span id="crumb-page">首页</span></div>
+      <div class="gsearch">
+        <input id="gsearch-input" type="text" placeholder="搜索学号/姓名/课程/通知…" autocomplete="off" aria-label="全局搜索">
+        <div id="gsearch-results" class="gsearch-results hidden"></div>
+      </div>
+      <div class="topbar-right">
+        <span id="countdown" class="countdown"></span>
+        <span id="topbar-date" class="topbar-date"></span>
+        <span class="role-badge" id="role-badge">管理员</span>
+      </div>
+    </header>
+
+    <section id="content" class="content"></section>
+  </main>
+</div>
+
+<!-- ============ 模态框 ============ -->
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal-mask" onclick="App.closeModal()"></div>
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="modal-title">编辑</h3>
+      <button class="modal-x" onclick="App.closeModal()">&times;</button>
+    </div>
+    <div id="modal-body" class="modal-body"></div>
+    <div class="modal-foot">
+      <button class="btn" id="modal-cancel" onclick="App.closeModal()">取消</button>
+      <button id="modal-save" class="btn btn-primary">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 提示条 ============ -->
+<div id="toast" class="toast hidden"></div>
+
+<!-- ============ AI 智能助手 ============ -->
+<button id="ai-fab" class="ai-fab hidden" title="AI 智能助手" aria-label="AI 智能助手">
+  <span class="ai-fab-glow"></span>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 3 9.5 8.5 4 11l5.5 2.5L12 19l2.5-5.5L20 11l-5.5-2.5z"/><path d="M19 17l.8 1.8L21.5 19.5 19.8 20.3 19 22l-.8-1.7L16.5 19.5l1.7-.7z"/>
+  </svg>
+  <span class="ai-fab-dot"></span>
+</button>
+
+<div id="ai-panel" class="ai-panel hidden">
+  <div class="ai-head">
+    <div class="ai-avatar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 9.5 8.5 4 11l5.5 2.5L12 19l2.5-5.5L20 11l-5.5-2.5z"/></svg>
+      <span class="ai-avatar-ring"></span>
+    </div>
+    <div class="ai-head-txt">
+      <strong>AI 智能助手</strong>
+      <small><i class="ai-online"></i> 基于校本数据 · 在线</small>
+    </div>
+    <button id="ai-clear" class="ai-icon-btn" title="清空对话">↻</button>
+    <button id="ai-close" class="ai-icon-btn" title="关闭">✕</button>
+  </div>
+  <div id="ai-msgs" class="ai-msgs">
+    <div class="ai-welcome">
+      <div class="ai-welcome-ico">✦</div>
+      <div class="ai-welcome-txt">
+        <strong>你好，我是广大 AMS 智能助手</strong>
+        <p>我可以帮你查询学业数据、分析学情、用一句话办事。试试下面的问题：</p>
+      </div>
+    </div>
+    <div id="ai-quick" class="ai-quick"></div>
+  </div>
+  <div class="ai-typing hidden" id="ai-typing"><span></span><span></span><span></span> AI 正在思考</div>
+  <div class="ai-input-wrap">
+    <button id="ai-voice" class="ai-voice-btn" title="语音输入">🎤</button>
+    <input id="ai-input" type="text" placeholder="问问我，比如：陈雨桐的绩点是多少？" autocomplete="off">
+    <button id="ai-send" class="ai-send-btn" title="发送">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 16-8-6 16-2.5-6.5z"/></svg>
+    </button>
+  </div>
+  <div class="ai-foot">AI 生成内容仅供参考 · 数据来自本系统</div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>
