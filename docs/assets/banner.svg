@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="AURUM AMS - Academic Management System">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#081529"/>
+      <stop offset="0.55" stop-color="#0d2340"/>
+      <stop offset="1" stop-color="#102c46"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7a5c22"/>
+      <stop offset="0.5" stop-color="#e2c07a"/>
+      <stop offset="1" stop-color="#b28a41"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.8" cy="0.15" r="0.75">
+      <stop offset="0" stop-color="#c6a15b" stop-opacity="0.26"/>
+      <stop offset="1" stop-color="#c6a15b" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#ffffff" stroke-opacity="0.035" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="300" fill="url(#bg)"/>
+  <rect width="1200" height="300" fill="url(#grid)"/>
+  <rect width="1200" height="300" fill="url(#glow)"/>
+  <circle cx="1040" cy="64" r="168" fill="none" stroke="#c6a15b" stroke-opacity="0.14" stroke-width="1.5"/>
+  <circle cx="1040" cy="64" r="114" fill="none" stroke="#c6a15b" stroke-opacity="0.22" stroke-width="1.5"/>
+  <circle cx="1040" cy="64" r="62" fill="#c6a15b" fill-opacity="0.08"/>
+  <text x="70" y="100" font-family="'Segoe UI', 'Microsoft YaHei', Arial, sans-serif" font-size="15" letter-spacing="6" fill="#c6a15b">ACADEMIC MANAGEMENT SYSTEM</text>
+  <text x="66" y="166" font-family="Georgia, 'Times New Roman', 'SimSun', serif" font-size="64" font-weight="700" fill="#ffffff">AURUM <tspan fill="#e2c07a">·</tspan> AMS</text>
+  <text x="70" y="212" font-family="'Segoe UI', 'Microsoft YaHei', Arial, sans-serif" font-size="24" fill="#dbe4f0" letter-spacing="3">大学学业管理系统</text>
+  <rect x="70" y="236" width="540" height="2" fill="url(#gold)" opacity="0.9"/>
+  <text x="70" y="270" font-family="Consolas, 'Segoe UI', monospace" font-size="15" fill="#9fb2cc">C11 · Embedded HTTP · Vanilla SPA · Binary Storage · Zero Dependency</text>
+  <text x="1040" y="270" font-family="Consolas, monospace" font-size="13" fill="#7c8fa8" text-anchor="middle">v1.0</text>
+</svg>
